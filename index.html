@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Medicine Manager</title>
+
+  <!-- PWA meta -->
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+
+  <!-- App styles -->
+  <link rel="stylesheet" href="/style.css" />
+
+  <!-- Fonts (optional) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- AI libs (TensorFlow + Universal Sentence Encoder) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.13.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/universal-sentence-encoder"></script>
+
+  <!-- OCR (Tesseract) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4.0.2/dist/tesseract.min.js"></script>
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <h1>Medicine Manager</h1>
+        <div id="subtitle" class="muted">0 items • 0 categories</div>
+      </div>
+
+      <div class="searchbar">
+        <input id="search" type="search" placeholder="Search by name, category, or location…" />
+        <div id="aiStatus" class="muted tiny">AI: loading…</div>
+      </div>
+
+      <div class="actions">
+        <button id="btnAdd" class="btn primary">＋ Add</button>
+        <button id="btnExport" class="btn">Export JSON</button>
+        <button id="btnExportCSV" class="btn">Export CSV</button>
+        <label class="btn ghost">
+          Import JSON
+          <input id="importFile" type="file" accept=".json" hidden />
+        </label>
+        <button id="btnClear" class="btn danger">Clear All</button>
+      </div>
+    </header>
+
+    <!-- Stats -->
+    <section class="stats">
+      <div class="stat">
+        <div class="stat-num" id="totalCount">0</div>
+        <div class="stat-label">Total</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="expiringCount">0</div>
+        <div class="stat-label">Expiring ≤ 30d</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="lowCount">0</div>
+        <div class="stat-label">Low (≤ <span id="thresholdLabel">5</span>)</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num" id="corrCount">Learned corrections: 0</div>
+        <div class="stat-label">AI Learning</div>
+      </div>
+    </section>
+
+    <!-- Quick add via voice / OCR / paste -->
+    <section class="ingest">
+      <div class="ingest-row">
+        <button id="btnVoice" class="btn ghost">🎙️ Voice</button>
+        <label class="btn ghost">
+          🖼️ Import from Image
+          <input id="imgFile" type="file" accept="image/*" hidden />
+        </label>
+      </div>
+      <div class="ingest-row">
+        <textarea id="quickText" rows="3" placeholder="Paste lines like:
+Paracetamol 500 mg, 10 tabs, 12-10-2025
+Cetirizine 10 mg, 15 tabs, 03/06/2026"></textarea>
+        <button id="btnQuickParse" class="btn">Quick Parse</button>
+      </div>
+    </section>
+
+    <!-- Inventory list -->
+    <main class="grid" id="list"></main>
+
+    <!-- Card template -->
+    <template id="cardT">
+      <article class="med-card">
+        <div class="pill"></div>
+        <div class="meta">
+          <div class="name"></div>
+          <div class="sub muted"></div>
+        </div>
+        <div class="spacer"></div>
+        <div class="badge">OK</div>
+        <div class="row gap">
+          <button class="btn xs edit">Edit</button>
+          <button class="btn xs danger del">Delete</button>
+        </div>
+      </article>
+    </template>
+
+    <!-- Modal (overlay id="modal", inner dialog class="modal") -->
+    <div id="modal" class="hidden modal-bg">
+      <div class="modal">
+        <div class="modal-head">
+          <strong id="modalTitle">Add Medicine</strong>
+          <button id="modalClose" class="btn ghost" aria-label="Close">✕</button>
+        </div>
+
+        <form id="form" class="form">
+          <div class="row">
+            <input id="name" placeholder="Name (required)" required />
+            <input id="category" placeholder="Category (auto/optional)" />
+          </div>
+          <div class="row">
+            <input id="dosage" placeholder="Dosage (e.g., 500 mg)" />
+            <input id="quantity" placeholder="Quantity (e.g., 10 tabs)" />
+          </div>
+          <div class="row">
+            <input id="expiry" type="date" />
+            <input id="location" placeholder="Location (cabinet/shelf)" />
+          </div>
+
+          <div id="aiSuggest" class="muted tiny hidden"></div>
+
+          <div class="row end gap">
+            <button type="button" id="modalAddMore" class="btn ghost">Add More</button>
+            <button type="submit" class="btn primary">Save</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Install App Widget (PWA) -->
+    <link rel="stylesheet" href="/install.css" />
+    <div class="install-wrap">
+      <div id="pwaStatus"></div>
+      <button id="btnInstall" class="hidden" aria-label="Install app">➕ Install App</button>
+    </div>
+  </div>
+
+  <!-- App script -->
+  <script src="/script.js"></script>
+  <!-- PWA register (keep after widget) -->
+  <script src="/pwa-register.js"></script>
+</body>
+</html>
